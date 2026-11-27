@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "title": "Тестовые банки",
+  "publisher": "Unibank",
+  "generatedAt": "2026-11-27T12:52:32.629Z",
+  "banks": [
+    {
+      "id": "bank1",
+      "name": "Bank 1",
+      "shortName": "Bank 1",
+      "color": "#2F6BFF",
+      "status": "beta",
+      "statusNote": "Демо-банк для проверки приложения. Данные вымышлены. Вход: +7 916 123-45-67, код из СМС 0000.",
+      "capabilities": [
+        "cards",
+        "transactions",
+        "cashback",
+        "cashbackSelection"
+      ],
+      "sortOrder": 900,
+      "spec": {
+        "version": "1.0.1",
+        "minEngine": "0.3.20",
+        "url": "specs/bank1-1.0.1.json",
+        "sha256": "e81232cbfccded6eedc207b0bb9e811be89c1f686c460c6ce157fda1e2d189dd",
+        "size": 8900,
+        "format": "json"
+      }
+    },
+    {
+      "id": "bank2",
+      "name": "Bank 2",
+      "shortName": "Bank 2",
+      "color": "#12A06A",
+      "status": "beta",
+      "statusNote": "Демо-банк для проверки приложения. Данные вымышлены. Вход: +7 916 123-45-67, код из СМС 0000.",
+      "capabilities": [
+        "cards",
+        "transactions",
+        "cashback",
+        "cashbackSelection"
+      ],
+      "sortOrder": 901,
+      "spec": {
+        "version": "1.0.1",
+        "minEngine": "0.3.20",
+        "url": "specs/bank2-1.0.1.json",
+        "sha256": "ecf26e91313a299dfa10b0ba2ca8bac59dd52825b9c87345c1f3aadbb1fec641",
+        "size": 9375,
+        "format": "json"
+      }
+    }
+  ]
+}

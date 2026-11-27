@@ -1,0 +1,348 @@
+{
+  "schema": 1,
+  "id": "bank2",
+  "version": "1.0.1",
+  "meta": {
+    "name": "Bank 2",
+    "shortName": "Bank 2",
+    "color": "#12A06A",
+    "sortOrder": 901,
+    "status": "beta",
+    "statusReason": "Демо-банк для ревью: вымышленные данные и сервер.",
+    "lastVerifiedAt": "2026-11-23"
+  },
+  "baseUrl": "https://demo-banks.unibank-demo.workers.dev/bank2",
+  "hosts": [
+    "demo-banks.unibank-demo.workers.dev"
+  ],
+  "capabilities": [
+    "cards",
+    "transactions",
+    "cashback",
+    "cashbackSelection"
+  ],
+  "auth": {
+    "start": "phone",
+    "steps": {
+      "phone": {
+        "emit": {
+          "kind": "phone",
+          "title": "Телефон",
+          "hint": "Демо-номер: +7 916 123-45-67",
+          "field": "phone"
+        },
+        "next": "start"
+      },
+      "start": {
+        "request": {
+          "method": "POST",
+          "path": "/auth/start",
+          "headers": {
+            "Accept": "application/json",
+            "Content-Type": "application/json"
+          },
+          "json": {
+            "phone": "${digits10($input.phone)}"
+          }
+        },
+        "extract": {
+          "challengeId": "$.challengeId",
+          "maskedPhone": "$.maskedPhone"
+        },
+        "on": [
+          {
+            "when": {
+              "status": 200
+            },
+            "goto": "otp"
+          },
+          {
+            "when": {
+              "status": 404,
+              "path": "$.error",
+              "eq": "user_not_found"
+            },
+            "error": {
+              "kind": "invalid-credentials",
+              "message": "demo user not found"
+            }
+          },
+          {
+            "when": {},
+            "error": {
+              "kind": "unavailable",
+              "message": "demo auth/start failed"
+            }
+          }
+        ]
+      },
+      "otp": {
+        "emit": {
+          "kind": "otp",
+          "title": "Код из СМС",
+          "hint": "Демо-код: 0000",
+          "field": "code",
+          "length": 4,
+          "secret": true
+        },
+        "next": "verify"
+      },
+      "verify": {
+        "request": {
+          "method": "POST",
+          "path": "/auth/verify",
+          "headers": {
+            "Accept": "application/json",
+            "Content-Type": "application/json"
+          },
+          "json": {
+            "challengeId": "${$state.challengeId}",
+            "code": "${$input.code}"
+          }
+        },
+        "store": {
+          "session": {
+            "accessToken": "${$.accessToken}",
+            "refreshToken": "${$.refreshToken}",
+            "expiresAt": "${isoAfter($.expiresIn)}"
+          }
+        },
+        "on": [
+          {
+            "when": {
+              "status": 200
+            },
+            "goto": "done"
+          },
+          {
+            "when": {
+              "status": 401,
+              "path": "$.error",
+              "match": "invalid_code|challenge_expired|too_many_attempts"
+            },
+            "error": {
+              "kind": "invalid-credentials",
+              "message": "demo code rejected"
+            }
+          },
+          {
+            "when": {},
+            "error": {
+              "kind": "unavailable",
+              "message": "demo auth/verify failed"
+            }
+          }
+        ]
+      },
+      "done": {
+        "session": true
+      }
+    },
+    "restartOn": [
+      "phone"
+    ]
+  },
+  "check": {
+    "request": {
+      "method": "GET",
+      "path": "/session",
+      "headers": {
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+        "Authorization": "Bearer ${$secret.session.accessToken}"
+      }
+    },
+    "ok": [
+      200
+    ]
+  },
+  "refresh": {
+    "onStatus": [
+      401
+    ],
+    "beforeExpirySeconds": 60,
+    "steps": [
+      {
+        "request": {
+          "method": "POST",
+          "path": "/auth/refresh",
+          "headers": {
+            "Accept": "application/json",
+            "Content-Type": "application/json"
+          },
+          "json": {
+            "refreshToken": "${$secret.session.refreshToken}"
+          }
+        },
+        "store": {
+          "accessToken": "${$.accessToken}",
+          "refreshToken": "${$.refreshToken}",
+          "expiresAt": "${isoAfter($.expiresIn)}"
+        }
+      }
+    ]
+  },
+  "read": {
+    "accounts": {
+      "request": {
+        "method": "GET",
+        "path": "/accounts",
+        "headers": {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "Authorization": "Bearer ${$secret.session.accessToken}"
+        }
+      },
+      "items": "$.result.products[*]",
+      "map": {
+        "id": "$.productId",
+        "name": "$.title",
+        "kind": "if(eq($.productType,'SAVING_ACCOUNT'),'savings',if(eq($.productType,'DEPOSIT'),'deposit',if(eq($.productType,'CREDIT_CARD'),'credit','current')))",
+        "currency": "if(eq($.currencyCode,'643'),'RUB',if(eq($.currencyCode,'840'),'USD',if(eq(str($.currencyCode),'978'),'EUR',$.currencyCode)))",
+        "balance": "moneyText($.balanceInfo.amount,$.balanceInfo.currency)",
+        "creditLimit": "moneyMinor($.creditLimitMinor,$.balanceInfo.currency)",
+        "maskedNumber": "$.accountNumber"
+      }
+    },
+    "cards": {
+      "request": {
+        "method": "GET",
+        "path": "/cards",
+        "headers": {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "Authorization": "Bearer ${$secret.session.accessToken}"
+        }
+      },
+      "items": "$.result.items[*]",
+      "map": {
+        "id": "$.cardId",
+        "accountId": "$.accountId",
+        "name": "$.title",
+        "maskedPan": "$.maskedNumber",
+        "expiry": "$.expiry",
+        "status": "if(eq($.state,'ACTIVE'),'active',if(eq($.state,'BLOCKED'),'blocked',if(eq($.state,'EXPIRED'),'expired','unknown')))",
+        "currency": "if(eq($.currencyCode,'643'),'RUB',if(eq($.currencyCode,'840'),'USD',if(eq(str($.currencyCode),'978'),'EUR',$.currencyCode)))"
+      }
+    },
+    "transactions": {
+      "request": {
+        "method": "GET",
+        "path": "/transactions",
+        "headers": {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "Authorization": "Bearer ${$secret.session.accessToken}"
+        },
+        "query": {
+          "accountId": "${$input.accountId}",
+          "from": "${$input.from}",
+          "to": "${$input.to}",
+          "cursor": "${$input.cursor}",
+          "limit": "${$input.limit}"
+        }
+      },
+      "items": "$.rows[*]",
+      "map": {
+        "id": "$.id",
+        "accountId": "$.accountId",
+        "postedAt": "dateAny($.operationTime)",
+        "amount": "absMoney(moneyMinor($.amountMinor,$.currency))",
+        "direction": "if(lt($.amountMinor,0),'out',if(gt($.amountMinor,0),'in','neutral'))",
+        "description": "$.description",
+        "merchant": "$.merchant",
+        "mcc": "$.mcc",
+        "rawCategory": "$.category",
+        "bankStatus": "$.state"
+      },
+      "cursor": "$.next"
+    }
+  },
+  "cashback": {
+    "programs": {
+      "request": {
+        "method": "GET",
+        "path": "/cashback/programs",
+        "headers": {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "Authorization": "Bearer ${$secret.session.accessToken}"
+        }
+      },
+      "single": true,
+      "map": {
+        "id": "$.loyalty.programId",
+        "title": "$.loyalty.title",
+        "unit": "$.loyalty.unit",
+        "unitLabel": "$.loyalty.unitLabel",
+        "basePercent": "$.loyalty.basePercent",
+        "periodFrom": "$.loyalty.period.from",
+        "periodTo": "$.loyalty.period.to",
+        "selectionFrom": "$.loyalty.selection.from",
+        "selectionTo": "$.loyalty.selection.to",
+        "state": "'open'",
+        "minSelections": "$.loyalty.limits.min",
+        "maxSelections": "$.loyalty.limits.max",
+        "exactSelections": "$.loyalty.limits.exact",
+        "canDeselect": "false",
+        "earnedMinor": "$.loyalty.accruedMinor",
+        "options": {
+          "items": "$.loyalty.offers[*]",
+          "map": {
+            "id": "$.offerId",
+            "name": "$.name",
+            "percent": "$.percent",
+            "monthlyCapMinor": "$.capMinor",
+            "mcc": "$.mcc",
+            "description": "$.description",
+            "selected": "$.chosen"
+          }
+        }
+      }
+    },
+    "select": {
+      "request": {
+        "method": "POST",
+        "path": "/cashback/select",
+        "headers": {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+          "Authorization": "Bearer ${$secret.session.accessToken}"
+        },
+        "query": {
+          "programId": "${$input.programId}",
+          "offerId": "${$input.optionId}"
+        }
+      }
+    }
+  },
+  "errors": [
+    {
+      "when": {
+        "status": 429
+      },
+      "error": {
+        "kind": "rate-limited"
+      }
+    },
+    {
+      "when": {
+        "status": 409,
+        "path": "$.error",
+        "eq": "selection_limit"
+      },
+      "error": {
+        "kind": "unsupported",
+        "message": "selection limit reached"
+      }
+    },
+    {
+      "when": {
+        "status": 503
+      },
+      "error": {
+        "kind": "unavailable"
+      }
+    }
+  ]
+}
