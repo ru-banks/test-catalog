@@ -1,7 +1,8 @@
 {
   "schema": 1,
   "id": "bank1",
-  "version": "1.0.1",
+  "version": "1.1.0",
+  "minEngine": "0.4.3",
   "meta": {
     "name": "Bank 1",
     "shortName": "Bank 1",
@@ -9,7 +10,7 @@
     "sortOrder": 900,
     "status": "beta",
     "statusReason": "Демо-банк для ревью: вымышленные данные и сервер.",
-    "lastVerifiedAt": "2026-11-23"
+    "lastVerifiedAt": "2026-12-02"
   },
   "baseUrl": "https://demo-banks.unibank-demo.workers.dev/bank1",
   "hosts": [
@@ -19,7 +20,8 @@
     "cards",
     "transactions",
     "cashback",
-    "cashbackSelection"
+    "cashbackSelection",
+    "transferBySbp"
   ],
   "auth": {
     "start": "phone",
@@ -314,6 +316,87 @@
           "programId": "${$input.programId}",
           "categoryId": "${$input.optionId}"
         }
+      }
+    }
+  },
+  "transfers": {
+    "own": {
+      "sources": {
+        "request": {
+          "method": "GET",
+          "path": "/transfers/sources",
+          "headers": {
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "Authorization": "Bearer ${$secret.session.accessToken}"
+          }
+        },
+        "items": "$.sources[*]",
+        "id": "$.id",
+        "last4": "$.last4",
+        "balanceMinor": "$.balanceMinor",
+        "filter": "$.canSend"
+      },
+      "prepare": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/transfers/prepare",
+            "headers": {
+              "Accept": "application/json",
+              "Content-Type": "application/json",
+              "Authorization": "Bearer ${$secret.session.accessToken}"
+            },
+            "json": {
+              "sourceId": "${$input.sourceId}",
+              "amountMinor": "${$input.amountMinor}",
+              "recipientPhone": "${digits($input.recipientPhone)}",
+              "recipientBankId": "${$input.recipientBankId}"
+            }
+          },
+          "failWhen": {
+            "path": "$.code",
+            "exists": true
+          },
+          "extract": {
+            "transferId": "$.transferId",
+            "feeMinor": "$.feeMinor"
+          }
+        }
+      ],
+      "confirmation": "'sms'",
+      "hint": "\"Демо-код: 0000\"",
+      "codeLabel": "\"Код из СМС\"",
+      "feeMinor": "$input.feeMinor",
+      "id": "$input.transferId",
+      "confirm": {
+        "request": {
+          "method": "POST",
+          "path": "/transfers/confirm",
+          "headers": {
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "Authorization": "Bearer ${$secret.session.accessToken}"
+          },
+          "json": {
+            "transferId": "${$input.transferId}",
+            "code": "${digits($input.code)}"
+          }
+        },
+        "result": "if(eq($.state,\"done\"),\"done\",\"failed\")",
+        "message": "$.message"
+      },
+      "status": {
+        "request": {
+          "method": "GET",
+          "path": "/transfers/${$input.transferId}",
+          "headers": {
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "Authorization": "Bearer ${$secret.session.accessToken}"
+          }
+        },
+        "result": "if(eq($.state,\"done\"),\"done\",if(eq($.state,\"failed\"),\"failed\",\"processing\"))"
       }
     }
   },

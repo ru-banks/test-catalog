@@ -2,7 +2,7 @@
   "schema": 1,
   "title": "Тестовые банки",
   "publisher": "Unibank",
-  "generatedAt": "2026-11-27T12:52:32.629Z",
+  "generatedAt": "2026-12-02T06:58:53.965Z",
   "banks": [
     {
       "id": "bank1",
@@ -15,15 +15,16 @@
         "cards",
         "transactions",
         "cashback",
-        "cashbackSelection"
+        "cashbackSelection",
+        "transferBySbp"
       ],
       "sortOrder": 900,
       "spec": {
-        "version": "1.0.1",
-        "minEngine": "0.3.20",
-        "url": "specs/bank1-1.0.1.json",
-        "sha256": "e81232cbfccded6eedc207b0bb9e811be89c1f686c460c6ce157fda1e2d189dd",
-        "size": 8900,
+        "version": "1.1.0",
+        "minEngine": "0.4.3",
+        "url": "specs/bank1-1.1.0.json",
+        "sha256": "e270799480889c17f8e8de837cd736307f5343cca6d77f2dfc8f945d1de3b68c",
+        "size": 11473,
         "format": "json"
       }
     },
@@ -38,15 +39,16 @@
         "cards",
         "transactions",
         "cashback",
-        "cashbackSelection"
+        "cashbackSelection",
+        "transferBySbp"
       ],
       "sortOrder": 901,
       "spec": {
-        "version": "1.0.1",
-        "minEngine": "0.3.20",
-        "url": "specs/bank2-1.0.1.json",
-        "sha256": "ecf26e91313a299dfa10b0ba2ca8bac59dd52825b9c87345c1f3aadbb1fec641",
-        "size": 9375,
+        "version": "1.1.0",
+        "minEngine": "0.4.3",
+        "url": "specs/bank2-1.1.0.json",
+        "sha256": "e61a22a352590b925cae12dbee8b2b4b64d021c67f262dfbdf5e94fccb68ea15",
+        "size": 11948,
         "format": "json"
       }
     }
